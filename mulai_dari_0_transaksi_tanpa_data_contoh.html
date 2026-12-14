@@ -1,0 +1,2582 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kuitansi & Keuangan Sewa Rumah — Puwanegara Estate</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- html2canvas untuk mengunduh kuitansi sebagai PNG -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+            },
+            emerald: {
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Pola garis halus kuitansi resmi */
+    .receipt-bg {
+      background-color: #ffffff;
+      background-image: radial-gradient(#e2e8f0 0.75px, transparent 0.75px);
+      background-size: 16px 16px;
+    }
+
+    /* Gaya khusus saat mencetak / menyimpan PDF kuitansi */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #printableReceiptWrapper,
+      #printableReceiptWrapper * {
+        visibility: visible !important;
+      }
+      #printableReceiptWrapper {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 16px !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        border: none !important;
+        z-index: 99999 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- Toast / Notifikasi -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Navbar Atas -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="home" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-display font-bold text-base sm:text-lg text-slate-900 truncate">
+            SewaRumah<span class="text-indigo-600">.id</span>
+          </h1>
+          <p class="text-xs text-slate-500 truncate">
+            Perum Puwanegara Estate 1 Blok D6 • Kota Banjar
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          id="btnOpenSettings"
+          class="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+          title="Pengaturan Pemilik, Properti & Backup Data"
+        >
+          <i data-lucide="settings" class="w-4 h-4 text-slate-600"></i>
+          <span class="hidden sm:inline">Pengaturan & Data</span>
+        </button>
+
+        <button
+          type="button"
+          id="btnScrollForm"
+          class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer"
+        >
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Catat Sewa</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Banner Informasi Pemilik & Properti Aktif -->
+    <section class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1.5">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-200 border border-indigo-400/20">
+            <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+            Unit Properti Disewakan
+          </span>
+          <h2 id="bannerPropertyAddress" class="font-display text-lg sm:text-xl font-bold leading-snug">
+            Perum Puwanegara Estate 1 Blok D6 Lingkungan Jelat, Kel./Kec. Pataruman Kota Banjar
+          </h2>
+          <p class="text-xs sm:text-sm text-indigo-100/90 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span><strong>Pemilik:</strong> <span id="bannerOwnerName">Ade Sadi Maulana</span></span>
+            <span>•</span>
+            <span><strong>Alamat Pemilik:</strong> <span id="bannerOwnerAddress">Langensari Kota Banjar</span></span>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-white/10">
+          <button
+            type="button"
+            id="btnExportJson"
+            class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-white/10 hover:bg-white/20 text-white rounded-xl transition cursor-pointer"
+          >
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            Backup JSON
+          </button>
+          <button
+            type="button"
+            id="btnExportCsv"
+            class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-white/10 hover:bg-white/20 text-white rounded-xl transition cursor-pointer"
+          >
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            Ekspor CSV
+          </button>
+          <label
+            for="inputImportJson"
+            class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl transition cursor-pointer"
+          >
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            Impor JSON
+          </label>
+          <input type="file" id="inputImportJson" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. Ringkasan Keuangan (Dashboard Cards) -->
+    <section aria-label="Ringkasan Keuangan" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <!-- Card 1: Total Pemasukan Terkumpul -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-sm transition">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pemasukan</span>
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="wallet" class="w-5 h-5"></i>
+          </div>
+        </div>
+        <div id="statTotalIncome" class="font-display text-2xl font-bold text-slate-900">Rp 0</div>
+        <p id="statTotalIncomeSub" class="text-xs text-slate-500 mt-1">Seluruh transaksi tercatat</p>
+      </div>
+
+      <!-- Card 2: Total Tahun Berjalan -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-sm transition">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tahun <span id="statCurrentYearLabel">2026</span></span>
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+          </div>
+        </div>
+        <div id="statYearIncome" class="font-display text-2xl font-bold text-indigo-700">Rp 0</div>
+        <p id="statYearCountSub" class="text-xs text-slate-500 mt-1">0 transaksi pada tahun ini</p>
+      </div>
+
+      <!-- Card 3: Total Bayar di Muka (Masa Depan / Tahun Depan) -->
+      <div class="bg-white rounded-2xl border border-indigo-200/90 bg-gradient-to-br from-white to-indigo-50/40 p-5 shadow-xs hover:shadow-sm transition">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Bayar di Muka</span>
+          <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+            <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+          </div>
+        </div>
+        <div id="statAdvanceIncome" class="font-display text-2xl font-bold text-indigo-900">Rp 0</div>
+        <p id="statAdvanceCountSub" class="text-xs text-indigo-700/80 mt-1">0 transaksi periode depan / thn depan</p>
+      </div>
+
+      <!-- Card 4: Jumlah Transaksi -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-sm transition">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Jumlah Transaksi</span>
+          <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="receipt-text" class="w-5 h-5"></i>
+          </div>
+        </div>
+        <div id="statTransactionCount" class="font-display text-2xl font-bold text-slate-900">0</div>
+        <p id="statPaidBreakdown" class="text-xs text-slate-500 mt-1">Lunas: 0 • Bayar di Muka: 0 • DP: 0</p>
+      </div>
+    </section>
+
+    <!-- Layout Utama: Form Pencatatan (Kiri) + Daftar Riwayat (Kanan/Bawah) -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+      <!-- 2. Form Pencatatan Transaksi Sewa Baru / Edit -->
+      <section id="formSection" class="xl:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs">
+        <div class="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+          <div>
+            <h2 id="formTitle" class="font-display text-lg font-bold text-slate-900">
+              Catat Transaksi Sewa Baru
+            </h2>
+            <p id="formSubtitle" class="text-xs text-slate-500 mt-0.5">
+              Isi biodata penyewa, periode bulan sewa, dan nominal pembayaran.
+            </p>
+          </div>
+          <button
+            type="button"
+            id="btnCancelEdit"
+            class="hidden px-2.5 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition cursor-pointer"
+          >
+            Batal Edit
+          </button>
+        </div>
+
+        <form id="rentForm" class="space-y-4" novalidate>
+          <input type="hidden" id="editTransactionId" value="" />
+
+          <!-- Nomor Kuitansi & Tanggal Bayar -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="receiptNumber" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Nomor Kuitansi <span class="text-rose-500">*</span>
+              </label>
+              <div class="relative flex items-center">
+                <input
+                  type="text"
+                  id="receiptNumber"
+                  required
+                  placeholder="KWT-202612-001"
+                  class="w-full px-3.5 py-2.5 pr-10 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                />
+                <button
+                  type="button"
+                  id="btnRegenReceipt"
+                  title="Generate ulang nomor kuitansi otomatis"
+                  class="absolute right-2 p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg transition cursor-pointer"
+                >
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="paymentDate" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Tanggal Pembayaran <span class="text-rose-500">*</span>
+              </label>
+              <input
+                type="date"
+                id="paymentDate"
+                required
+                class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <!-- Biodata Penyewa -->
+          <div class="pt-2 border-t border-slate-100 space-y-3.5">
+            <p class="text-xs font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
+              <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+              Biodata Penyewa
+            </p>
+
+            <div>
+              <label for="tenantName" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Nama Lengkap Penyewa <span class="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="tenantName"
+                required
+                placeholder="Contoh: Budi Santoso"
+                class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label for="tenantAddress" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Alamat Asal / KTP Penyewa <span class="text-rose-500">*</span>
+              </label>
+              <textarea
+                id="tenantAddress"
+                rows="2"
+                required
+                placeholder="Contoh: Jl. Merdeka No. 45, RT 02 RW 05, Kec. Purwaharja, Kota Banjar"
+                class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              ></textarea>
+            </div>
+
+            <div>
+              <label for="tenantPhone" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                No. HP / WhatsApp Penyewa <span class="text-rose-500">*</span>
+              </label>
+              <input
+                type="tel"
+                id="tenantPhone"
+                required
+                placeholder="Contoh: 0812-3456-7890"
+                class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <!-- Periode Sewa & Nilai Sewa -->
+          <div class="pt-2 border-t border-slate-100 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
+                <i data-lucide="banknote" class="w-3.5 h-3.5"></i>
+                Periode Sewa &amp; Pembayaran
+              </p>
+              <span id="advanceIndicatorBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                <i data-lucide="calendar" class="w-3 h-3"></i>
+                <span>Periode Reguler</span>
+              </span>
+            </div>
+
+            <!-- Pilihan Bulan Mulai & Tahun Mulai (Mendukung Tahun Depan s/d +5 Tahun) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="startMonthSelect" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Sewa Mulai Bulan <span class="text-rose-500">*</span>
+                </label>
+                <select
+                  id="startMonthSelect"
+                  required
+                  class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                >
+                  <option value="01">Januari</option>
+                  <option value="02">Februari</option>
+                  <option value="03">Maret</option>
+                  <option value="04">April</option>
+                  <option value="05">Mei</option>
+                  <option value="06">Juni</option>
+                  <option value="07">Juli</option>
+                  <option value="08">Agustus</option>
+                  <option value="09">September</option>
+                  <option value="10">Oktober</option>
+                  <option value="11">November</option>
+                  <option value="12">Desember</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="startYearSelect" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Tahun Sewa (Bisa Tahun Depan) <span class="text-rose-500">*</span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <select
+                    id="startYearSelect"
+                    required
+                    class="w-full px-3 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  ></select>
+                  <input
+                    type="number"
+                    id="customStartYearInput"
+                    min="2000"
+                    max="2100"
+                    title="Input tahun bebas jika lebih jauh"
+                    placeholder="Thn"
+                    class="w-20 px-2.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Durasi Bulan Bayar di Muka / Multi-Bulan & Tarif per Bulan -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="durationMonths" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Jumlah Bulan Sewa / Bayar di Muka
+                </label>
+                <select
+                  id="durationMonths"
+                  class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                >
+                  <option value="1">1 Bulan</option>
+                  <option value="2">2 Bulan</option>
+                  <option value="3">3 Bulan (Triwulan)</option>
+                  <option value="6">6 Bulan (Semester)</option>
+                  <option value="12">12 Bulan (1 Tahun Penuh)</option>
+                  <option value="custom">Rentang Bulan / Custom...</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="monthlyRateDisplay" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Tarif Sewa / Bulan (Opsional Auto-Hitung)
+                </label>
+                <div class="relative flex items-center">
+                  <span class="absolute left-3 text-xs font-bold text-slate-500 select-none">Rp</span>
+                  <input
+                    type="text"
+                    id="monthlyRateDisplay"
+                    inputmode="numeric"
+                    placeholder="1.500.000"
+                    class="w-full pl-8 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Opsi Rentang Bulan Selesai jika memilih "Rentang Bulan / Custom..." -->
+            <div id="customEndPeriodWrapper" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div>
+                <label for="endMonthSelect" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Sampai Bulan
+                </label>
+                <select
+                  id="endMonthSelect"
+                  class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="01">Januari</option>
+                  <option value="02">Februari</option>
+                  <option value="03">Maret</option>
+                  <option value="04">April</option>
+                  <option value="05">Mei</option>
+                  <option value="06">Juni</option>
+                  <option value="07">Juli</option>
+                  <option value="08">Agustus</option>
+                  <option value="09">September</option>
+                  <option value="10">Oktober</option>
+                  <option value="11">November</option>
+                  <option value="12">Desember</option>
+                </select>
+              </div>
+              <div>
+                <label for="endYearSelect" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Sampai Tahun
+                </label>
+                <select
+                  id="endYearSelect"
+                  class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                ></select>
+              </div>
+            </div>
+
+            <!-- Label Periode Otomatis / Dapat Diedit -->
+            <div>
+              <label for="rentPeriodLabel" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Keterangan Periode Bulan &amp; Tahun Sewa
+              </label>
+              <input
+                type="text"
+                id="rentPeriodLabel"
+                placeholder="Contoh: Januari 2027 atau Januari – Desember 2027"
+                class="w-full px-3.5 py-2.5 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              />
+            </div>
+
+            <!-- Checkbox / Penanda Bayar di Muka -->
+            <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-xl p-3">
+              <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  id="isAdvancePaymentCheckbox"
+                  class="mt-0.5 w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                />
+                <div class="text-xs leading-relaxed">
+                  <span class="font-bold text-indigo-950">Tandai sebagai Pembayaran di Muka (Bayar di Muka)</span>
+                  <p id="advanceAutoHint" class="text-indigo-800/80 mt-0.5">
+                    Otomatis aktif jika bulan/tahun sewa berada setelah tanggal pembayaran (misalnya sewa tahun depan). Anda juga bisa mencentangnya secara manual.
+                  </p>
+                </div>
+              </label>
+            </div>
+
+            <div>
+              <label for="rentAmountDisplay" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Total Nilai Sewa (Rupiah) <span class="text-rose-500">*</span>
+              </label>
+              <div class="relative flex items-center">
+                <span class="absolute left-3.5 text-sm font-bold text-slate-500 select-none">Rp</span>
+                <input
+                  type="text"
+                  id="rentAmountDisplay"
+                  inputmode="numeric"
+                  required
+                  placeholder="1.500.000"
+                  class="w-full pl-10 pr-4 py-2.5 text-base font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                />
+              </div>
+              <p id="terbilangPreview" class="text-xs italic text-indigo-700 bg-indigo-50/70 px-3 py-1.5 rounded-lg mt-1.5 min-h-[28px] flex items-center">
+                Terbilang: Nol rupiah
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="paymentStatus" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Status Pembayaran
+                </label>
+                <select
+                  id="paymentStatus"
+                  class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                >
+                  <option value="Lunas">Lunas</option>
+                  <option value="Bayar di Muka">Bayar di Muka</option>
+                  <option value="DP">DP (Uang Muka)</option>
+                  <option value="Cicilan">Cicilan</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="paymentMethod" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Metode Pembayaran
+                </label>
+                <select
+                  id="paymentMethod"
+                  class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                >
+                  <option value="Transfer Bank">Transfer Bank</option>
+                  <option value="Tunai">Tunai</option>
+                  <option value="QRIS">QRIS</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="notes" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Catatan Tambahan (Opsional)
+              </label>
+              <input
+                type="text"
+                id="notes"
+                placeholder="Contoh: Pembayaran sewa tahun depan / Termasuk iuran lingkungan"
+                class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            id="btnSubmitForm"
+            class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span id="submitBtnText">Simpan & Buat Kuitansi</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- 3. Daftar Riwayat Transaksi -->
+      <section class="xl:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="font-display text-lg font-bold text-slate-900">Riwayat Transaksi Sewa</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Klik <strong>Kuitansi</strong> untuk melihat pratinjau, mengunduh PNG, atau mencetak.
+            </p>
+          </div>
+          <span id="filteredCountBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 self-start sm:self-auto">
+            0 Transaksi
+          </span>
+        </div>
+
+        <!-- Baris Filter & Pencarian -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-4 relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input
+              type="text"
+              id="searchQuery"
+              placeholder="Cari nama penyewa, no. kuitansi, bulan..."
+              class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div class="sm:col-span-3">
+            <select
+              id="filterAdvanceType"
+              aria-label="Filter Jenis Pembayaran"
+              class="w-full px-3 py-2 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="ALL">Semua Jenis</option>
+              <option value="ADVANCE">Bayar di Muka</option>
+              <option value="REGULAR">Reguler / Berjalan</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2">
+            <select
+              id="filterMonth"
+              aria-label="Filter Bulan Sewa"
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="ALL">Semua Bln</option>
+              <option value="01">Januari</option>
+              <option value="02">Februari</option>
+              <option value="03">Maret</option>
+              <option value="04">April</option>
+              <option value="05">Mei</option>
+              <option value="06">Juni</option>
+              <option value="07">Juli</option>
+              <option value="08">Agustus</option>
+              <option value="09">September</option>
+              <option value="10">Oktober</option>
+              <option value="11">November</option>
+              <option value="12">Desember</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2">
+            <select
+              id="filterYear"
+              aria-label="Filter Tahun"
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="ALL">Semua Thn</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-1">
+            <button
+              type="button"
+              id="btnResetFilter"
+              title="Reset semua filter"
+              class="w-full px-2.5 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabel Transaksi Responsif -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse min-w-[740px]">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <th class="py-3 px-3.5">No. Kuitansi & Tgl</th>
+                <th class="py-3 px-3.5">Penyewa (Biodata & HP)</th>
+                <th class="py-3 px-3.5">Sewa Untuk Bulan</th>
+                <th class="py-3 px-3.5 text-right">Nilai Sewa</th>
+                <th class="py-3 px-3.5 text-center">Status</th>
+                <th class="py-3 px-3.5 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="transactionsTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Diisi otomatis via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Kosong / Tidak Ditemukan -->
+        <div id="emptyState" class="hidden py-12 text-center space-y-2">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+            <i data-lucide="inbox" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-700">Belum ada transaksi yang sesuai</p>
+          <p class="text-xs text-slate-500">Silakan catat transaksi sewa baru atau ubah filter pencarian.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>
+        Sistem Pencatatan Sewa Rumah — <strong class="text-slate-700">Ade Sadi Maulana</strong> (Langensari Kota Banjar)
+      </p>
+      <p>Data tersimpan otomatis di browser (localStorage)</p>
+    </div>
+  </footer>
+
+  <!-- 4. MODAL PREVIEW & UNDUH KUITANSI RESMI -->
+  <div id="receiptModal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+        <!-- Toolbar Modal (tidak tercetak) -->
+        <div class="no-print flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 bg-slate-900 text-white">
+          <div class="flex items-center gap-2">
+            <i data-lucide="file-check-2" class="w-5 h-5 text-emerald-400"></i>
+            <span class="font-display font-bold text-sm sm:text-base">Pratinjau Kuitansi Resmi</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="btnDownloadPng"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition cursor-pointer"
+            >
+              <i data-lucide="image-down" class="w-4 h-4"></i>
+              <span>Unduh PNG</span>
+            </button>
+
+            <button
+              type="button"
+              id="btnPrintReceipt"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition cursor-pointer"
+            >
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Cetak / PDF</span>
+            </button>
+
+            <button
+              type="button"
+              id="btnCloseReceiptModal"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-white/10 hover:bg-white/20 text-white rounded-lg transition cursor-pointer"
+              aria-label="Tutup modal kuitansi"
+            >
+              <i data-lucide="x" class="w-4 h-4"></i>
+              <span>Tutup</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Area Kuitansi yang Diunduh / Dicetak -->
+        <div class="p-4 sm:p-7 bg-slate-100/80 overflow-x-auto">
+          <div id="printableReceiptWrapper" class="receipt-bg max-w-[780px] mx-auto border-2 border-slate-800 rounded-xl p-5 sm:p-8 text-slate-900 shadow-sm">
+            <!-- Header / Kop Kuitansi -->
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b-2 border-slate-800">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-slate-900 text-white text-[11px] font-bold tracking-widest uppercase">
+                    Bukti Pembayaran Sah
+                  </span>
+                  <span id="rcpAdvanceRibbon" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-indigo-600 text-white text-[11px] font-bold tracking-wider uppercase">
+                    BAYAR DI MUKA
+                  </span>
+                </div>
+                <h2 id="rcpTitle" class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950 uppercase">
+                  KUITANSI PEMBAYARAN SEWA RUMAH
+                </h2>
+                <p id="rcpOwnerLine" class="text-xs sm:text-sm text-slate-700 mt-1">
+                  <strong>Pemilik:</strong> Ade Sadi Maulana — <strong>Alamat:</strong> Langensari Kota Banjar
+                </p>
+                <p id="rcpPropertyLine" class="text-xs sm:text-sm text-slate-700 mt-0.5">
+                  <strong>Objek Sewa:</strong> Perum Puwanegara Estate 1 Blok D6 Lingkungan Jelat, Kel./Kec. Pataruman Kota Banjar
+                </p>
+              </div>
+
+              <div class="sm:text-right shrink-0 bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">No. Kuitansi</div>
+                <div id="rcpNumber" class="font-mono text-sm sm:text-base font-extrabold text-indigo-900">KWT-202612-001</div>
+                <div class="text-[11px] text-slate-600 mt-1">
+                  Tgl Bayar: <strong id="rcpPayDate">-</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Isi Kuitansi -->
+            <div class="py-5 space-y-3.5 text-xs sm:text-sm">
+              <!-- Telah terima dari -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-baseline">
+                <div class="sm:col-span-4 font-semibold text-slate-700">Telah terima dari</div>
+                <div class="sm:col-span-8 font-bold text-slate-950 border-b border-dotted border-slate-400 pb-1">
+                  <span id="rcpTenantName">-</span>
+                </div>
+              </div>
+
+              <!-- Biodata Penyewa Detail -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-baseline">
+                <div class="sm:col-span-4 font-semibold text-slate-700">Alamat &amp; No. HP Penyewa</div>
+                <div class="sm:col-span-8 text-slate-800 border-b border-dotted border-slate-400 pb-1">
+                  <span id="rcpTenantAddress">-</span>
+                  <span class="mx-1.5 text-slate-400">•</span>
+                  <span class="font-semibold">HP: <span id="rcpTenantPhone">-</span></span>
+                </div>
+              </div>
+
+              <!-- Uang sejumlah (Terbilang) -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-baseline">
+                <div class="sm:col-span-4 font-semibold text-slate-700">Uang sejumlah</div>
+                <div class="sm:col-span-8 font-bold italic text-indigo-950 bg-indigo-50/80 border border-indigo-200/80 rounded-lg px-3 py-1.5">
+                  <span id="rcpTerbilang">-</span>
+                </div>
+              </div>
+
+              <!-- Untuk pembayaran -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-baseline">
+                <div class="sm:col-span-4 font-semibold text-slate-700">Untuk pembayaran</div>
+                <div class="sm:col-span-8 text-slate-900 border-b border-dotted border-slate-400 pb-1.5 leading-relaxed">
+                  Sewa rumah untuk bulan <strong id="rcpRentMonth" class="text-indigo-900">-</strong> di <span id="rcpPropertyDetail">Perum Puwanegara Estate 1 Blok D6 Lingkungan Jelat, Kel./Kec. Pataruman Kota Banjar</span>.
+                  <span id="rcpMetaBadge" class="block sm:inline-block mt-1 sm:mt-0 sm:ml-1 text-xs font-semibold text-slate-600">
+                    [Status: <span id="rcpStatus">-</span> • Via: <span id="rcpMethod">-</span>]
+                  </span>
+                  <span id="rcpNotesRow" class="hidden block text-xs text-slate-600 mt-1">
+                    Catatan: <span id="rcpNotes"></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bagian Nominal Kotak Tegas & Tanda Tangan -->
+            <div class="pt-3 border-t border-slate-300 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+              <!-- Kotak Nominal Rupiah -->
+              <div class="bg-slate-900 text-white rounded-xl px-5 py-3.5 shadow-xs sm:min-w-[250px]">
+                <div class="text-[10px] font-bold uppercase tracking-widest text-indigo-300">Jumlah Pembayaran</div>
+                <div id="rcpAmountBox" class="font-display text-xl sm:text-2xl font-extrabold tracking-tight mt-0.5">
+                  Rp 0
+                </div>
+              </div>
+
+              <!-- Kolom Tanda Tangan -->
+              <div class="grid grid-cols-2 gap-6 sm:gap-8 text-center text-xs">
+                <div>
+                  <p class="text-slate-600 mb-14">Penyewa,</p>
+                  <p id="rcpSignTenant" class="font-bold text-slate-900 border-t border-slate-700 pt-1 px-2 min-w-[120px]">
+                    -
+                  </p>
+                </div>
+                <div>
+                  <p class="text-slate-600 mb-14">
+                    <span id="rcpSignCity">Kota Banjar</span>, <span id="rcpSignDate">-</span><br />
+                    <span class="text-[11px] font-semibold text-slate-700">Diterima oleh,</span>
+                  </p>
+                  <p id="rcpSignOwner" class="font-bold text-slate-900 border-t border-slate-700 pt-1 px-2 min-w-[130px]">
+                    Ade Sadi Maulana
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. MODAL PENGATURAN PEMILIK, PROPERTI & RESET DATA -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs overflow-y-auto p-4">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-5 h-5 text-indigo-600"></i>
+            <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">
+              Pengaturan Pemilik &amp; Properti
+            </h3>
+          </div>
+          <button
+            type="button"
+            id="btnCloseSettingsModal"
+            class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg transition cursor-pointer"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form id="settingsForm" class="p-6 space-y-4">
+          <div>
+            <label for="cfgOwnerName" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Nama Pemilik Rumah
+            </label>
+            <input
+              type="text"
+              id="cfgOwnerName"
+              required
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label for="cfgOwnerAddress" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Alamat Pemilik
+            </label>
+            <input
+              type="text"
+              id="cfgOwnerAddress"
+              required
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label for="cfgPropertyAddress" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Alamat Properti Disewakan
+            </label>
+            <textarea
+              id="cfgPropertyAddress"
+              rows="2"
+              required
+              class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            ></textarea>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+            <button
+              type="button"
+              id="btnRestoreSampleData"
+              class="px-3.5 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition cursor-pointer"
+            >
+              Kosongkan / Nolkan Semua Data
+            </button>
+
+            <div class="flex items-center gap-2 justify-end">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="btnDownloadPng"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition cursor-pointer"
+            >
+                Batal
+              </button>
+              <button
+                type="submit"
+                class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition cursor-pointer"
+              >
+                Simpan Pengaturan
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Hapus (Pengganti confirm()) -->
+  <div id="deleteConfirmModal" class="fixed inset-0 z-[60] hidden bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <i data-lucide="trash-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900">Hapus Transaksi?</h3>
+            <p id="deleteConfirmText" class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Apakah Anda yakin ingin menghapus transaksi ini? Tindakan ini tidak dapat dibatalkan.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            id="btnCancelDelete"
+            class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            id="btnConfirmDelete"
+            class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition cursor-pointer"
+          >
+            Ya, Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * APLIKASI PENCATATAN TRANSAKSI KEUANGAN SEWA RUMAH
+     * =========================================================================
+     */
+
+    const STORAGE_KEYS = {
+      SETTINGS: 'sewarumah_settings_v1',
+      TRANSACTIONS: 'sewarumah_transactions_v1',
+    };
+
+    const DEFAULT_SETTINGS = {
+      ownerName: 'Ade Sadi Maulana',
+      ownerAddress: 'Langensari Kota Banjar',
+      propertyAddress: 'Perum Puwanegara Estate 1 Blok D6 Lingkungan Jelat, Kel./Kec. Pataruman Kota Banjar',
+    };
+
+    const MONTH_NAMES_ID = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+
+    // 2 Contoh data awal (hanya dipakai jika pengguna secara eksplisit meminta contoh)
+    function getSampleTransactions() {
+      return [
+        {
+          id: 'trx-sample-001',
+          receiptNumber: 'KWT-202612-001',
+          paymentDate: '2026-12-03',
+          tenantName: 'Rizky Pratama Putra',
+          tenantAddress: 'Jl. Kapten Jamhur No. 18, RT 04 RW 02, Kec. Banjar, Kota Banjar',
+          tenantPhone: '0813-2244-8890',
+          rentMonth: '2026-12',
+          endMonth: '2026-12',
+          durationMonths: 1,
+          monthlyRate: 1500000,
+          rentPeriodLabel: 'Desember 2026',
+          amount: 1500000,
+          status: 'Lunas',
+          isAdvancePayment: false,
+          method: 'Tunai',
+          notes: 'Sewa bulan berjalan Desember 2026',
+          createdAt: '2026-12-03T14:30:00.000Z',
+        },
+        {
+          id: 'trx-sample-002',
+          receiptNumber: 'KWT-202701-002',
+          paymentDate: '2026-12-13',
+          tenantName: 'Siti Nurhaliza Wijaya',
+          tenantAddress: 'Jl. Siliwangi No. 72, RT 01 RW 06, Kel. Karangpanimbal, Kec. Purwaharja, Kota Banjar',
+          tenantPhone: '0852-9876-5432',
+          rentMonth: '2027-01',
+          endMonth: '2027-06',
+          durationMonths: 6,
+          monthlyRate: 1500000,
+          rentPeriodLabel: 'Januari – Juni 2027 (6 Bulan)',
+          amount: 9000000,
+          status: 'Bayar di Muka',
+          isAdvancePayment: true,
+          method: 'Transfer Bank',
+          notes: 'Pembayaran sewa di muka untuk semester pertama tahun depan (2027)',
+          createdAt: '2026-12-13T10:00:00.000Z',
+        },
+      ];
+    }
+
+    // State aplikasi
+    let appState = {
+      settings: { ...DEFAULT_SETTINGS },
+      transactions: [],
+      pendingDeleteId: null,
+      activeReceiptId: null,
+    };
+
+    // Penyimpanan cadangan di memori dan URL hash jika localStorage diblokir (misal di dalam iframe tertentu)
+    let memoryStorage = {
+      settings: null,
+      transactions: null,
+      deletedIds: [],
+    };
+
+    const DELETED_IDS_KEY = 'sewarumah_deleted_ids_v1';
+    const HASH_PREFIX = '#sewarumah_data=';
+
+    function canUseLocalStorage() {
+      try {
+        const testKey = '__sewarumah_test__';
+        localStorage.setItem(testKey, '1');
+        localStorage.removeItem(testKey);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function readFromWindowName(key) {
+      try {
+        if (!window.name || !window.name.startsWith('SEWARUMAH_STATE:')) return null;
+        const parsed = JSON.parse(window.name.slice('SEWARUMAH_STATE:'.length));
+        if (parsed && Object.prototype.hasOwnProperty.call(parsed, key)) {
+          return parsed[key];
+        }
+      } catch (_) {
+        // Abaikan jika window.name berisi teks non-JSON
+      }
+      return null;
+    }
+
+    function writeToWindowName(key, valueStr) {
+      try {
+        let current = {};
+        if (window.name && window.name.startsWith('SEWARUMAH_STATE:')) {
+          try {
+            current = JSON.parse(window.name.slice('SEWARUMAH_STATE:'.length)) || {};
+          } catch (_) {
+            current = {};
+          }
+        }
+        current[key] = valueStr;
+        window.name = 'SEWARUMAH_STATE:' + JSON.stringify(current);
+      } catch (_) {
+        // Abaikan jika dibatasi browser
+      }
+    }
+
+    function readFromUrlHash(key) {
+      try {
+        const h = window.location.hash || '';
+        if (!h.startsWith(HASH_PREFIX)) return null;
+        const decoded = decodeURIComponent(h.slice(HASH_PREFIX.length));
+        const parsed = JSON.parse(decoded);
+        if (parsed && Object.prototype.hasOwnProperty.call(parsed, key)) {
+          return parsed[key];
+        }
+      } catch (_) {
+        // Abaikan jika hash tidak valid
+      }
+      return null;
+    }
+
+    function writeToUrlHash(key, valueStr) {
+      try {
+        let current = {};
+        const h = window.location.hash || '';
+        if (h.startsWith(HASH_PREFIX)) {
+          try {
+            current = JSON.parse(decodeURIComponent(h.slice(HASH_PREFIX.length))) || {};
+          } catch (_) {
+            current = {};
+          }
+        }
+        current[key] = valueStr;
+        const encoded = encodeURIComponent(JSON.stringify(current));
+        if (encoded.length < 32000) {
+          history.replaceState(null, '', HASH_PREFIX + encoded);
+        }
+      } catch (_) {
+        // Abaikan jika replaceState dibatasi pada konteks tertentu
+      }
+    }
+
+    function readPersistedValue(key, memoryField) {
+      if (canUseLocalStorage()) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw !== null) return raw;
+        } catch (_) {
+          // Lanjut ke fallback
+        }
+      }
+      const fromName = readFromWindowName(key);
+      if (fromName !== null && fromName !== undefined) return fromName;
+
+      const fromHash = readFromUrlHash(key);
+      if (fromHash !== null && fromHash !== undefined) return fromHash;
+
+      return memoryStorage[memoryField];
+    }
+
+    function writePersistedValue(key, memoryField, valueStr) {
+      memoryStorage[memoryField] = valueStr;
+      writeToWindowName(key, valueStr);
+      writeToUrlHash(key, valueStr);
+
+      if (canUseLocalStorage()) {
+        try {
+          localStorage.setItem(key, valueStr);
+        } catch (err) {
+          console.warn('localStorage gagal ditulis, menggunakan penyimpanan cadangan:', err);
+        }
+      }
+    }
+
+    function getDeletedSampleIds() {
+      try {
+        const raw = readPersistedValue(DELETED_IDS_KEY, 'deletedIds');
+        if (!raw) return [];
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function markTransactionAsDeleted(id) {
+      if (!id) return;
+      const list = new Set(getDeletedSampleIds());
+      list.add(id);
+      writePersistedValue(DELETED_IDS_KEY, 'deletedIds', JSON.stringify(Array.from(list)));
+    }
+
+    function clearDeletedSampleIds() {
+      writePersistedValue(DELETED_IDS_KEY, 'deletedIds', JSON.stringify([]));
+    }
+
+    // Referensi elemen DOM
+    const dom = {
+      bannerPropertyAddress: document.getElementById('bannerPropertyAddress'),
+      bannerOwnerName: document.getElementById('bannerOwnerName'),
+      bannerOwnerAddress: document.getElementById('bannerOwnerAddress'),
+
+      statTotalIncome: document.getElementById('statTotalIncome'),
+      statTotalIncomeSub: document.getElementById('statTotalIncomeSub'),
+      statCurrentYearLabel: document.getElementById('statCurrentYearLabel'),
+      statYearIncome: document.getElementById('statYearIncome'),
+      statYearCountSub: document.getElementById('statYearCountSub'),
+      statAdvanceIncome: document.getElementById('statAdvanceIncome'),
+      statAdvanceCountSub: document.getElementById('statAdvanceCountSub'),
+      statTransactionCount: document.getElementById('statTransactionCount'),
+      statPaidBreakdown: document.getElementById('statPaidBreakdown'),
+
+      rentForm: document.getElementById('rentForm'),
+      formTitle: document.getElementById('formTitle'),
+      formSubtitle: document.getElementById('formSubtitle'),
+      editTransactionId: document.getElementById('editTransactionId'),
+      btnCancelEdit: document.getElementById('btnCancelEdit'),
+      receiptNumber: document.getElementById('receiptNumber'),
+      btnRegenReceipt: document.getElementById('btnRegenReceipt'),
+      paymentDate: document.getElementById('paymentDate'),
+      tenantName: document.getElementById('tenantName'),
+      tenantAddress: document.getElementById('tenantAddress'),
+      tenantPhone: document.getElementById('tenantPhone'),
+      startMonthSelect: document.getElementById('startMonthSelect'),
+      startYearSelect: document.getElementById('startYearSelect'),
+      customStartYearInput: document.getElementById('customStartYearInput'),
+      durationMonths: document.getElementById('durationMonths'),
+      monthlyRateDisplay: document.getElementById('monthlyRateDisplay'),
+      customEndPeriodWrapper: document.getElementById('customEndPeriodWrapper'),
+      endMonthSelect: document.getElementById('endMonthSelect'),
+      endYearSelect: document.getElementById('endYearSelect'),
+      rentPeriodLabel: document.getElementById('rentPeriodLabel'),
+      advanceIndicatorBadge: document.getElementById('advanceIndicatorBadge'),
+      isAdvancePaymentCheckbox: document.getElementById('isAdvancePaymentCheckbox'),
+      advanceAutoHint: document.getElementById('advanceAutoHint'),
+      rentAmountDisplay: document.getElementById('rentAmountDisplay'),
+      terbilangPreview: document.getElementById('terbilangPreview'),
+      paymentStatus: document.getElementById('paymentStatus'),
+      paymentMethod: document.getElementById('paymentMethod'),
+      notes: document.getElementById('notes'),
+      submitBtnText: document.getElementById('submitBtnText'),
+
+      searchQuery: document.getElementById('searchQuery'),
+      filterAdvanceType: document.getElementById('filterAdvanceType'),
+      filterMonth: document.getElementById('filterMonth'),
+      filterYear: document.getElementById('filterYear'),
+      btnResetFilter: document.getElementById('btnResetFilter'),
+      filteredCountBadge: document.getElementById('filteredCountBadge'),
+      transactionsTableBody: document.getElementById('transactionsTableBody'),
+      emptyState: document.getElementById('emptyState'),
+
+      receiptModal: document.getElementById('receiptModal'),
+      btnCloseReceiptModal: document.getElementById('btnCloseReceiptModal'),
+      btnDownloadPng: document.getElementById('btnDownloadPng'),
+      btnPrintReceipt: document.getElementById('btnPrintReceipt'),
+      printableReceiptWrapper: document.getElementById('printableReceiptWrapper'),
+
+      settingsModal: document.getElementById('settingsModal'),
+      btnOpenSettings: document.getElementById('btnOpenSettings'),
+      btnCloseSettingsModal: document.getElementById('btnCloseSettingsModal'),
+      btnCancelSettings: document.getElementById('btnCancelSettings'),
+      settingsForm: document.getElementById('settingsForm'),
+      cfgOwnerName: document.getElementById('cfgOwnerName'),
+      cfgOwnerAddress: document.getElementById('cfgOwnerAddress'),
+      cfgPropertyAddress: document.getElementById('cfgPropertyAddress'),
+      btnRestoreSampleData: document.getElementById('btnRestoreSampleData'),
+
+      deleteConfirmModal: document.getElementById('deleteConfirmModal'),
+      deleteConfirmText: document.getElementById('deleteConfirmText'),
+      btnCancelDelete: document.getElementById('btnCancelDelete'),
+      btnConfirmDelete: document.getElementById('btnConfirmDelete'),
+
+      btnExportJson: document.getElementById('btnExportJson'),
+      btnExportCsv: document.getElementById('btnExportCsv'),
+      inputImportJson: document.getElementById('inputImportJson'),
+      btnScrollForm: document.getElementById('btnScrollForm'),
+      toastContainer: document.getElementById('toastContainer'),
+    };
+
+    /**
+     * Muat data dari penyimpanan lokal (dengan fallback aman jika localStorage dibatasi)
+     */
+    function loadFromStorage() {
+      try {
+        const rawSettings = readPersistedValue(STORAGE_KEYS.SETTINGS, 'settings');
+        if (rawSettings) {
+          const parsed = typeof rawSettings === 'string' ? JSON.parse(rawSettings) : rawSettings;
+          appState.settings = {
+            ownerName: parsed.ownerName || DEFAULT_SETTINGS.ownerName,
+            ownerAddress: parsed.ownerAddress || DEFAULT_SETTINGS.ownerAddress,
+            propertyAddress: parsed.propertyAddress || DEFAULT_SETTINGS.propertyAddress,
+          };
+        }
+      } catch (err) {
+        console.error('Gagal membaca pengaturan:', err);
+        appState.settings = { ...DEFAULT_SETTINGS };
+      }
+
+      try {
+        const deletedIds = new Set(getDeletedSampleIds());
+        const rawTrx = readPersistedValue(STORAGE_KEYS.TRANSACTIONS, 'transactions');
+
+        if (rawTrx !== null && rawTrx !== undefined) {
+          const parsedTrx = typeof rawTrx === 'string' ? JSON.parse(rawTrx) : rawTrx;
+          const arr = Array.isArray(parsedTrx) ? parsedTrx : [];
+          appState.transactions = arr.filter((item) => item && !deletedIds.has(item.id));
+          saveTransactionsToStorage();
+        } else {
+          // Mulai dari 0 (kosong) saat pertama kali dibuka
+          appState.transactions = [];
+          saveTransactionsToStorage();
+        }
+      } catch (err) {
+        console.error('Gagal membaca transaksi:', err);
+        appState.transactions = [];
+      }
+    }
+
+    function saveTransactionsToStorage() {
+      try {
+        const serialized = JSON.stringify(appState.transactions);
+        writePersistedValue(STORAGE_KEYS.TRANSACTIONS, 'transactions', serialized);
+      } catch (err) {
+        console.error('Gagal menyimpan transaksi:', err);
+        showToast('Gagal menyimpan data ke browser. Periksa kapasitas penyimpanan.', 'error');
+      }
+    }
+
+    function saveSettingsToStorage() {
+      try {
+        const serialized = JSON.stringify(appState.settings);
+        writePersistedValue(STORAGE_KEYS.SETTINGS, 'settings', serialized);
+      } catch (err) {
+        console.error('Gagal menyimpan pengaturan:', err);
+        showToast('Gagal menyimpan pengaturan.', 'error');
+      }
+    }
+
+    /**
+     * Render ulang seluruh tampilan
+     */
+    function renderAll() {
+      renderHeaderBanner();
+      populateYearFilter();
+      renderSummaryCards();
+      renderTransactionsTable();
+      lucide.createIcons();
+    }
+
+    function renderHeaderBanner() {
+      dom.bannerPropertyAddress.textContent = appState.settings.propertyAddress;
+      dom.bannerOwnerName.textContent = appState.settings.ownerName;
+      dom.bannerOwnerAddress.textContent = appState.settings.ownerAddress;
+    }
+
+    function populateYearFilter() {
+      const currentSelected = dom.filterYear.value || 'ALL';
+      const yearsSet = new Set([String(new Date().getFullYear())]);
+
+      appState.transactions.forEach((t) => {
+        if (t.rentMonth && t.rentMonth.includes('-')) {
+          yearsSet.add(t.rentMonth.split('-')[0]);
+        }
+        if (t.paymentDate && t.paymentDate.includes('-')) {
+          yearsSet.add(t.paymentDate.split('-')[0]);
+        }
+      });
+
+      const sortedYears = Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
+      dom.filterYear.innerHTML = `<option value="ALL">Semua Thn</option>` +
+        sortedYears.map((y) => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join('');
+
+      if (sortedYears.includes(currentSelected) || currentSelected === 'ALL') {
+        dom.filterYear.value = currentSelected;
+      }
+    }
+
+    function renderSummaryCards() {
+      const totalAll = appState.transactions.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+      const countAll = appState.transactions.length;
+
+      const currentYear = String(new Date().getFullYear());
+      dom.statCurrentYearLabel.textContent = currentYear;
+
+      const yearTransactions = appState.transactions.filter((t) => {
+        const rentY = t.rentMonth ? t.rentMonth.split('-')[0] : '';
+        const payY = t.paymentDate ? t.paymentDate.split('-')[0] : '';
+        return rentY === currentYear || (!rentY && payY === currentYear);
+      });
+
+      const advanceTransactions = appState.transactions.filter((t) => isTransactionAdvance(t));
+      const totalAdvance = advanceTransactions.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+
+      const totalYear = yearTransactions.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+      const paidCount = appState.transactions.filter((t) => t.status === 'Lunas').length;
+      const advCount = advanceTransactions.length;
+      const dpCount = appState.transactions.filter((t) => t.status === 'DP' || t.status === 'Cicilan').length;
+
+      dom.statTotalIncome.textContent = formatRupiah(totalAll);
+      dom.statTotalIncomeSub.textContent = countAll > 0 ? `Akumulasi ${countAll} pembayaran` : 'Belum ada pemasukan';
+
+      dom.statYearIncome.textContent = formatRupiah(totalYear);
+      dom.statYearCountSub.textContent = `${yearTransactions.length} transaksi periode ${currentYear}`;
+
+      dom.statAdvanceIncome.textContent = formatRupiah(totalAdvance);
+      dom.statAdvanceCountSub.textContent = `${advCount} transaksi bayar di muka / thn depan`;
+
+      dom.statTransactionCount.textContent = String(countAll);
+      dom.statPaidBreakdown.textContent = `Lunas: ${paidCount} • Bayar di Muka: ${advCount} • DP/Cicilan: ${dpCount}`;
+    }
+
+    function getFilteredTransactions() {
+      const q = (dom.searchQuery.value || '').trim().toLowerCase();
+      const advFilter = dom.filterAdvanceType ? dom.filterAdvanceType.value : 'ALL';
+      const mFilter = dom.filterMonth.value;
+      const yFilter = dom.filterYear.value;
+
+      return appState.transactions
+        .filter((t) => {
+          // Filter jenis bayar di muka vs reguler
+          if (advFilter === 'ADVANCE' && !isTransactionAdvance(t)) return false;
+          if (advFilter === 'REGULAR' && isTransactionAdvance(t)) return false;
+
+          // Filter bulan (dari rentMonth YYYY-MM)
+          if (mFilter && mFilter !== 'ALL') {
+            const rentM = t.rentMonth && t.rentMonth.includes('-') ? t.rentMonth.split('-')[1] : '';
+            if (rentM !== mFilter) return false;
+          }
+
+          // Filter tahun (dari rentMonth atau paymentDate)
+          if (yFilter && yFilter !== 'ALL') {
+            const rentY = t.rentMonth && t.rentMonth.includes('-') ? t.rentMonth.split('-')[0] : '';
+            const payY = t.paymentDate && t.paymentDate.includes('-') ? t.paymentDate.split('-')[0] : '';
+            if (rentY !== yFilter && payY !== yFilter) return false;
+          }
+
+          // Filter pencarian teks
+          if (q) {
+            const haystack = [
+              t.receiptNumber,
+              t.tenantName,
+              t.tenantAddress,
+              t.tenantPhone,
+              t.rentPeriodLabel,
+              formatMonthYearId(t.rentMonth),
+              t.status,
+              isTransactionAdvance(t) ? 'bayar di muka advance' : 'reguler',
+              t.method,
+              t.notes,
+            ]
+              .join(' ')
+              .toLowerCase();
+            if (!haystack.includes(q)) return false;
+          }
+
+          return true;
+        })
+        .sort((a, b) => {
+          // Urutkan terbaru berdasarkan tanggal bayar lalu waktu dibuat
+          const dateCmp = (b.paymentDate || '').localeCompare(a.paymentDate || '');
+          if (dateCmp !== 0) return dateCmp;
+          return (b.createdAt || '').localeCompare(a.createdAt || '');
+        });
+    }
+
+    function renderTransactionsTable() {
+      const list = getFilteredTransactions();
+      dom.filteredCountBadge.textContent = `${list.length} Transaksi`;
+
+      if (list.length === 0) {
+        dom.transactionsTableBody.innerHTML = '';
+        dom.emptyState.classList.remove('hidden');
+        return;
+      }
+
+      dom.emptyState.classList.add('hidden');
+
+      const statusBadgeMap = {
+        Lunas: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        'Bayar di Muka': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        DP: 'bg-amber-100 text-amber-800 border-amber-200',
+        Cicilan: 'bg-sky-100 text-sky-800 border-sky-200',
+      };
+
+      dom.transactionsTableBody.innerHTML = list
+        .map((t) => {
+          const advanceFlag = isTransactionAdvance(t);
+          const displayStatus = advanceFlag && t.status === 'Lunas' ? 'Bayar di Muka' : (t.status || 'Lunas');
+          const badgeStyle = statusBadgeMap[displayStatus] || 'bg-slate-100 text-slate-800 border-slate-200';
+          const monthText = t.rentPeriodLabel ? t.rentPeriodLabel : formatMonthYearId(t.rentMonth);
+
+          return `
+            <tr class="hover:bg-slate-50/90 transition align-top ${advanceFlag ? 'bg-indigo-50/20' : ''}">
+              <td class="py-3.5 px-3.5">
+                <div class="font-mono text-xs font-bold text-indigo-700">${escapeHtml(t.receiptNumber)}</div>
+                <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(formatDateId(t.paymentDate))}</div>
+              </td>
+
+              <td class="py-3.5 px-3.5 max-w-[220px]">
+                <div class="font-semibold text-slate-900">${escapeHtml(t.tenantName)}</div>
+                <div class="text-xs text-slate-500 line-clamp-2 mt-0.5">${escapeHtml(t.tenantAddress)}</div>
+                <div class="text-xs font-medium text-slate-700 mt-0.5 flex items-center gap-1">
+                  <i data-lucide="phone" class="w-3 h-3 text-slate-400"></i>
+                  <span>${escapeHtml(t.tenantPhone)}</span>
+                </div>
+              </td>
+
+              <td class="py-3.5 px-3.5">
+                <div class="font-medium text-slate-900">${escapeHtml(monthText)}</div>
+                ${
+                  advanceFlag
+                    ? `<span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-600 text-white">
+                        <i data-lucide="calendar-clock" class="w-3 h-3"></i>
+                        Bayar di Muka
+                      </span>`
+                    : `<div class="text-xs text-slate-500 mt-0.5">${escapeHtml(t.method || 'Transfer Bank')}</div>`
+                }
+              </td>
+
+              <td class="py-3.5 px-3.5 text-right whitespace-nowrap">
+                <div class="font-display font-bold text-slate-900">${escapeHtml(formatRupiah(t.amount))}</div>
+                ${advanceFlag ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(t.method || 'Transfer Bank')}</div>` : ''}
+              </td>
+
+              <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeStyle}">
+                  ${escapeHtml(displayStatus)}
+                </span>
+              </td>
+
+              <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
+                <div class="inline-flex items-center justify-center gap-1.5">
+                  <button
+                    type="button"
+                    onclick="openReceiptModal('${escapeHtml(t.id)}')"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition cursor-pointer"
+                    title="Lihat & Unduh Kuitansi"
+                  >
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                    <span>Kuitansi</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onclick="startEditTransaction('${escapeHtml(t.id)}')"
+                    class="p-1.5 text-slate-600 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition cursor-pointer"
+                    title="Edit Transaksi"
+                    aria-label="Edit Transaksi"
+                  >
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    onclick="askDeleteTransaction('${escapeHtml(t.id)}')"
+                    class="p-1.5 text-slate-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                    title="Hapus Transaksi"
+                    aria-label="Hapus Transaksi"
+                  >
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      lucide.createIcons();
+    }
+
+    /**
+     * Reset form ke mode tambah transaksi baru
+     */
+    function resetFormToCreateMode() {
+      dom.editTransactionId.value = '';
+      dom.formTitle.textContent = 'Catat Transaksi Sewa Baru';
+      dom.formSubtitle.textContent = 'Isi biodata penyewa, periode bulan/tahun sewa (termasuk bayar di muka), dan nominal.';
+      dom.submitBtnText.textContent = 'Simpan & Buat Kuitansi';
+      dom.btnCancelEdit.classList.add('hidden');
+
+      const today = getTodayDateString();
+      const currentYear = String(new Date().getFullYear());
+      const currentMonth = String(new Date().getMonth() + 1).padStart(2, '0');
+
+      populateYearDropdowns();
+      dom.paymentDate.value = today;
+      dom.startMonthSelect.value = currentMonth;
+      dom.startYearSelect.value = currentYear;
+      dom.customStartYearInput.value = '';
+      dom.durationMonths.value = '1';
+      dom.endMonthSelect.value = currentMonth;
+      dom.endYearSelect.value = currentYear;
+      dom.monthlyRateDisplay.value = '';
+      dom.isAdvancePaymentCheckbox.checked = false;
+      dom.receiptNumber.value = generateNextReceiptNumber(`${currentYear}-${currentMonth}`);
+      dom.tenantName.value = '';
+      dom.tenantAddress.value = '';
+      dom.tenantPhone.value = '';
+      dom.rentAmountDisplay.value = '';
+      dom.paymentStatus.value = 'Lunas';
+      dom.paymentMethod.value = 'Transfer Bank';
+      dom.notes.value = '';
+      updateTerbilangPreview();
+      syncFormPeriodAndAdvance({ overwriteLabel: true, overwriteAmountFromRate: false });
+    }
+
+    /**
+     * Masuk ke mode edit transaksi
+     */
+    window.startEditTransaction = function (id) {
+      const trx = appState.transactions.find((item) => item.id === id);
+      if (!trx) {
+        showToast('Data transaksi tidak ditemukan.', 'error');
+        return;
+      }
+
+      dom.editTransactionId.value = trx.id;
+      dom.formTitle.textContent = 'Edit Transaksi Sewa';
+      dom.formSubtitle.textContent = `Mengubah data kuitansi ${trx.receiptNumber}`;
+      dom.submitBtnText.textContent = 'Perbarui Transaksi';
+      dom.btnCancelEdit.classList.remove('hidden');
+
+      const startParts = (trx.rentMonth || getCurrentYearMonth()).split('-');
+      const sYear = startParts[0] || String(new Date().getFullYear());
+      const sMonth = startParts[1] || '01';
+
+      populateYearDropdowns([sYear]);
+      dom.receiptNumber.value = trx.receiptNumber;
+      dom.paymentDate.value = trx.paymentDate || getTodayDateString();
+      dom.tenantName.value = trx.tenantName;
+      dom.tenantAddress.value = trx.tenantAddress;
+      dom.tenantPhone.value = trx.tenantPhone;
+
+      dom.startMonthSelect.value = sMonth;
+      if (Array.from(dom.startYearSelect.options).some((o) => o.value === sYear)) {
+        dom.startYearSelect.value = sYear;
+        dom.customStartYearInput.value = '';
+      } else {
+        dom.customStartYearInput.value = sYear;
+      }
+
+      const dur = Number(trx.durationMonths) || 1;
+      if ([1, 2, 3, 6, 12].includes(dur)) {
+        dom.durationMonths.value = String(dur);
+      } else if (trx.endMonth && trx.endMonth !== trx.rentMonth) {
+        dom.durationMonths.value = 'custom';
+        const endParts = trx.endMonth.split('-');
+        dom.endYearSelect.value = endParts[0] || sYear;
+        dom.endMonthSelect.value = endParts[1] || sMonth;
+      } else {
+        dom.durationMonths.value = '1';
+      }
+
+      dom.monthlyRateDisplay.value = trx.monthlyRate ? formatNumberInput(trx.monthlyRate) : '';
+      dom.rentPeriodLabel.value = trx.rentPeriodLabel || formatMonthYearId(trx.rentMonth);
+      dom.isAdvancePaymentCheckbox.checked = isTransactionAdvance(trx);
+      dom.rentAmountDisplay.value = formatNumberInput(trx.amount);
+      dom.paymentStatus.value = trx.status || 'Lunas';
+      dom.paymentMethod.value = trx.method || 'Transfer Bank';
+      dom.notes.value = trx.notes || '';
+      updateTerbilangPreview();
+      syncFormPeriodAndAdvance({ overwriteLabel: false, overwriteAmountFromRate: false });
+
+      dom.formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    /**
+     * Buka modal konfirmasi hapus
+     */
+    window.askDeleteTransaction = function (id) {
+      const trx = appState.transactions.find((item) => item.id === id);
+      if (!trx) return;
+      appState.pendingDeleteId = id;
+      dom.deleteConfirmText.textContent = `Hapus transaksi kuitansi ${trx.receiptNumber} atas nama "${trx.tenantName}" (${formatRupiah(trx.amount)})?`;
+      dom.deleteConfirmModal.classList.remove('hidden');
+    };
+
+    function executeDeleteTransaction() {
+      if (!appState.pendingDeleteId) return;
+      const id = appState.pendingDeleteId;
+      markTransactionAsDeleted(id);
+      appState.transactions = appState.transactions.filter((item) => item.id !== id);
+      appState.pendingDeleteId = null;
+      dom.deleteConfirmModal.classList.add('hidden');
+
+      if (dom.editTransactionId.value === id) {
+        resetFormToCreateMode();
+      }
+
+      saveTransactionsToStorage();
+      renderAll();
+      showToast('Transaksi berhasil dihapus.', 'info');
+    }
+
+    /**
+     * Update preview terbilang saat nominal diketik
+     */
+    function updateTerbilangPreview() {
+      const amount = parseCurrencyToNumber(dom.rentAmountDisplay.value);
+      dom.terbilangPreview.textContent = `Terbilang: ${terbilangIndonesia(amount)}`;
+    }
+
+    /**
+     * Submit form pencatatan / edit transaksi
+     */
+    function handleFormSubmit(e) {
+      e.preventDefault();
+
+      const receiptNumber = dom.receiptNumber.value.trim();
+      const paymentDate = dom.paymentDate.value;
+      const tenantName = dom.tenantName.value.trim();
+      const tenantAddress = dom.tenantAddress.value.trim();
+      const tenantPhone = dom.tenantPhone.value.trim();
+      const range = computePeriodRange();
+      const rentMonth = range.startYm;
+      const endMonth = range.endYm;
+      const durationMonths = range.durationMonths;
+      const monthlyRate = parseCurrencyToNumber(dom.monthlyRateDisplay.value);
+      const rentPeriodLabel = dom.rentPeriodLabel.value.trim() || range.autoLabel;
+      const amount = parseCurrencyToNumber(dom.rentAmountDisplay.value);
+      let status = dom.paymentStatus.value;
+      const isAdvancePayment = dom.isAdvancePaymentCheckbox.checked || status === 'Bayar di Muka';
+      if (isAdvancePayment && status === 'Lunas') {
+        status = 'Bayar di Muka';
+      }
+      const method = dom.paymentMethod.value;
+      const notes = dom.notes.value.trim();
+      const editingId = dom.editTransactionId.value;
+
+      if (!receiptNumber) {
+        showToast('Nomor kuitansi wajib diisi.', 'error');
+        dom.receiptNumber.focus();
+        return;
+      }
+      if (!paymentDate) {
+        showToast('Tanggal pembayaran wajib diisi.', 'error');
+        dom.paymentDate.focus();
+        return;
+      }
+      if (!tenantName) {
+        showToast('Nama lengkap penyewa wajib diisi.', 'error');
+        dom.tenantName.focus();
+        return;
+      }
+      if (!tenantAddress) {
+        showToast('Alamat penyewa wajib diisi.', 'error');
+        dom.tenantAddress.focus();
+        return;
+      }
+      if (!tenantPhone) {
+        showToast('No. HP / WhatsApp penyewa wajib diisi.', 'error');
+        dom.tenantPhone.focus();
+        return;
+      }
+      if (!rentMonth) {
+        showToast('Bulan dan tahun sewa wajib dipilih.', 'error');
+        dom.startMonthSelect.focus();
+        return;
+      }
+      if (!amount || amount <= 0) {
+        showToast('Total nilai sewa harus lebih dari Rp 0.', 'error');
+        dom.rentAmountDisplay.focus();
+        return;
+      }
+
+      let savedId = editingId;
+
+      if (editingId) {
+        const idx = appState.transactions.findIndex((item) => item.id === editingId);
+        if (idx !== -1) {
+          appState.transactions[idx] = {
+            ...appState.transactions[idx],
+            receiptNumber,
+            paymentDate,
+            tenantName,
+            tenantAddress,
+            tenantPhone,
+            rentMonth,
+            endMonth,
+            durationMonths,
+            monthlyRate,
+            rentPeriodLabel,
+            amount,
+            status,
+            isAdvancePayment,
+            method,
+            notes,
+          };
+          showToast(`Transaksi ${receiptNumber} berhasil diperbarui.`, 'success');
+        }
+      } else {
+        savedId = 'trx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+        appState.transactions.push({
+          id: savedId,
+          receiptNumber,
+          paymentDate,
+          tenantName,
+          tenantAddress,
+          tenantPhone,
+          rentMonth,
+          endMonth,
+          durationMonths,
+          monthlyRate,
+          rentPeriodLabel,
+          amount,
+          status,
+          isAdvancePayment,
+          method,
+          notes,
+          createdAt: new Date().toISOString(),
+        });
+        showToast(`Transaksi ${receiptNumber} berhasil disimpan.`, 'success');
+      }
+
+      saveTransactionsToStorage();
+      renderAll();
+      resetFormToCreateMode();
+
+      if (savedId) {
+        openReceiptModal(savedId);
+      }
+    }
+
+    /**
+     * Buka dan isi Modal Kuitansi Resmi
+     */
+    window.openReceiptModal = function (id) {
+      const trx = appState.transactions.find((item) => item.id === id);
+      if (!trx) {
+        showToast('Data kuitansi tidak ditemukan.', 'error');
+        return;
+      }
+
+      appState.activeReceiptId = id;
+      const cfg = appState.settings;
+      const periodText = trx.rentPeriodLabel || formatMonthYearId(trx.rentMonth);
+      const advanceFlag = isTransactionAdvance(trx);
+      const displayStatus = advanceFlag && trx.status === 'Lunas' ? 'Bayar di Muka' : (trx.status || 'Lunas');
+
+      const ribbonEl = document.getElementById('rcpAdvanceRibbon');
+      if (ribbonEl) {
+        ribbonEl.classList.toggle('hidden', !advanceFlag);
+      }
+
+      document.getElementById('rcpOwnerLine').innerHTML =
+        `<strong>Pemilik:</strong> ${escapeHtml(cfg.ownerName)} — <strong>Alamat:</strong> ${escapeHtml(cfg.ownerAddress)}`;
+      document.getElementById('rcpPropertyLine').innerHTML =
+        `<strong>Objek Sewa:</strong> ${escapeHtml(cfg.propertyAddress)}`;
+
+      document.getElementById('rcpNumber').textContent = trx.receiptNumber;
+      document.getElementById('rcpPayDate').textContent = formatDateId(trx.paymentDate);
+
+      document.getElementById('rcpTenantName').textContent = trx.tenantName;
+      document.getElementById('rcpTenantAddress').textContent = trx.tenantAddress;
+      document.getElementById('rcpTenantPhone').textContent = trx.tenantPhone;
+
+      document.getElementById('rcpTerbilang').textContent = `"${terbilangIndonesia(trx.amount)}"`;
+      document.getElementById('rcpRentMonth').textContent = periodText + (advanceFlag ? ' (Pembayaran di Muka)' : '');
+      document.getElementById('rcpPropertyDetail').textContent = cfg.propertyAddress;
+      document.getElementById('rcpStatus').textContent = displayStatus;
+      document.getElementById('rcpMethod').textContent = trx.method || 'Transfer Bank';
+
+      const notesEl = document.getElementById('rcpNotesRow');
+      if (trx.notes) {
+        notesEl.classList.remove('hidden');
+        document.getElementById('rcpNotes').textContent = trx.notes;
+      } else {
+        notesEl.classList.add('hidden');
+        document.getElementById('rcpNotes').textContent = '';
+      }
+
+      document.getElementById('rcpAmountBox').textContent = formatRupiah(trx.amount);
+      document.getElementById('rcpSignTenant').textContent = trx.tenantName;
+      document.getElementById('rcpSignDate').textContent = formatDateId(trx.paymentDate);
+      document.getElementById('rcpSignOwner').textContent = cfg.ownerName;
+
+      // Ambil nama kota singkat jika ada kata "Kota ..."
+      const cityMatch = cfg.ownerAddress.match(/Kota\s+[A-Za-z\s]+/i);
+      document.getElementById('rcpSignCity').textContent = cityMatch ? cityMatch[0].trim() : 'Kota Banjar';
+
+      dom.receiptModal.classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    function closeReceiptModal() {
+      dom.receiptModal.classList.add('hidden');
+      appState.activeReceiptId = null;
+    }
+
+    /**
+     * Unduh kuitansi sebagai file gambar PNG menggunakan html2canvas
+     */
+    async function downloadReceiptAsPng() {
+      const trx = appState.transactions.find((item) => item.id === appState.activeReceiptId);
+      const fileName = `Kuitansi-${(trx?.receiptNumber || 'Sewa-Rumah').replace(/[^a-zA-Z0-9-_]/g, '_')}.png`;
+
+      if (typeof html2canvas !== 'function') {
+        showToast('Library unduh PNG belum siap. Gunakan tombol Cetak / PDF.', 'error');
+        return;
+      }
+
+      try {
+        showToast('Menyiapkan gambar PNG kuitansi...', 'info');
+        const canvas = await html2canvas(dom.printableReceiptWrapper, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+        });
+
+        const dataUrl = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast(`Kuitansi ${fileName} berhasil diunduh.`, 'success');
+      } catch (err) {
+        console.error('Gagal mengunduh PNG:', err);
+        showToast('Gagal membuat gambar PNG. Silakan coba Cetak / PDF.', 'error');
+      }
+    }
+
+    /**
+     * Ekspor Backup JSON
+     */
+    function exportJsonBackup() {
+      try {
+        const payload = {
+          app: 'SewaRumah.id',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          settings: appState.settings,
+          transactions: appState.transactions,
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `backup-sewa-rumah-${getTodayDateString()}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('File backup JSON berhasil diunduh.', 'success');
+      } catch (err) {
+        console.error('Gagal ekspor JSON:', err);
+        showToast('Gagal mengekspor data JSON.', 'error');
+      }
+    }
+
+    /**
+     * Ekspor CSV untuk Excel / Spreadsheet
+     */
+    function exportCsvReport() {
+      try {
+        const headers = [
+          'No. Kuitansi',
+          'Tanggal Bayar',
+          'Nama Penyewa',
+          'Alamat Penyewa',
+          'No. HP Penyewa',
+          'Sewa Untuk Bulan',
+          'Nilai Sewa (Rp)',
+          'Status',
+          'Metode',
+          'Catatan',
+          'Pemilik',
+          'Alamat Properti',
+        ];
+
+        const escapeCsv = (val) => {
+          const s = String(val ?? '');
+          return `"${s.replace(/"/g, '""')}"`;
+        };
+
+        const rows = appState.transactions.map((t) => [
+          t.receiptNumber,
+          t.paymentDate,
+          t.tenantName,
+          t.tenantAddress,
+          t.tenantPhone,
+          t.rentPeriodLabel || formatMonthYearId(t.rentMonth),
+          Number(t.amount) || 0,
+          isTransactionAdvance(t) && t.status === 'Lunas' ? 'Bayar di Muka' : t.status,
+          isTransactionAdvance(t) ? 'Ya (Bayar di Muka)' : 'Tidak',
+          t.method,
+          t.notes || '',
+          appState.settings.ownerName,
+          appState.settings.propertyAddress,
+        ].map(escapeCsv).join(','));
+
+        // Tambahkan BOM UTF-8 agar karakter Indonesia terbaca sempurna di Excel
+        const csvContent = '\uFEFF' + [headers.map(escapeCsv).join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `rekap-sewa-rumah-${getTodayDateString()}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Laporan CSV berhasil diunduh.', 'success');
+      } catch (err) {
+        console.error('Gagal ekspor CSV:', err);
+        showToast('Gagal mengekspor data CSV.', 'error');
+      }
+    }
+
+    /**
+     * Impor Backup JSON
+     */
+    function handleImportJson(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const parsed = JSON.parse(event.target.result);
+
+          let importedTransactions = [];
+          if (Array.isArray(parsed)) {
+            importedTransactions = parsed;
+          } else if (parsed && Array.isArray(parsed.transactions)) {
+            importedTransactions = parsed.transactions;
+          } else {
+            throw new Error('Format JSON tidak dikenali.');
+          }
+
+          if (parsed && parsed.settings && typeof parsed.settings === 'object') {
+            appState.settings = {
+              ownerName: parsed.settings.ownerName || appState.settings.ownerName,
+              ownerAddress: parsed.settings.ownerAddress || appState.settings.ownerAddress,
+              propertyAddress: parsed.settings.propertyAddress || appState.settings.propertyAddress,
+            };
+            saveSettingsToStorage();
+          }
+
+          appState.transactions = importedTransactions.map((item, idx) => ({
+            id: item.id || `trx-imp-${Date.now()}-${idx}`,
+            receiptNumber: item.receiptNumber || `KWT-IMP-${String(idx + 1).padStart(3, '0')}`,
+            paymentDate: item.paymentDate || getTodayDateString(),
+            tenantName: item.tenantName || 'Tanpa Nama',
+            tenantAddress: item.tenantAddress || '-',
+            tenantPhone: item.tenantPhone || '-',
+            rentMonth: item.rentMonth || getCurrentYearMonth(),
+            rentPeriodLabel: item.rentPeriodLabel || formatMonthYearId(item.rentMonth),
+            amount: Number(item.amount) || 0,
+            status: item.status || 'Lunas',
+            method: item.method || 'Transfer Bank',
+            notes: item.notes || '',
+            createdAt: item.createdAt || new Date().toISOString(),
+          }));
+
+          saveTransactionsToStorage();
+          renderAll();
+          resetFormToCreateMode();
+          showToast(`Berhasil mengimpor ${appState.transactions.length} transaksi.`, 'success');
+        } catch (err) {
+          console.error('Gagal impor JSON:', err);
+          showToast('File JSON tidak valid atau rusak.', 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+
+      reader.readAsText(file);
+    }
+
+    /**
+     * Event Listeners
+     */
+    function bindEvents() {
+      // Format Rupiah otomatis saat mengetik nilai sewa
+      dom.rentAmountDisplay.addEventListener('input', () => {
+        const numeric = parseCurrencyToNumber(dom.rentAmountDisplay.value);
+        dom.rentAmountDisplay.value = formatNumberInput(numeric);
+        updateTerbilangPreview();
+      });
+
+      // Format tarif per bulan & otomatis hitung total nilai sewa jika durasi dipilih
+      dom.monthlyRateDisplay.addEventListener('input', () => {
+        const numeric = parseCurrencyToNumber(dom.monthlyRateDisplay.value);
+        dom.monthlyRateDisplay.value = formatNumberInput(numeric);
+        syncFormPeriodAndAdvance({ overwriteLabel: false, overwriteAmountFromRate: numeric > 0 });
+      });
+
+      // Perubahan bulan/tahun mulai, durasi, atau rentang custom
+      const onPeriodChange = () => {
+        const range = computePeriodRange();
+        if (!dom.editTransactionId.value) {
+          dom.receiptNumber.value = generateNextReceiptNumber(range.startYm);
+        }
+        const hasRate = parseCurrencyToNumber(dom.monthlyRateDisplay.value) > 0;
+        syncFormPeriodAndAdvance({ overwriteLabel: true, overwriteAmountFromRate: hasRate });
+      };
+
+      dom.startMonthSelect.addEventListener('change', onPeriodChange);
+      dom.startYearSelect.addEventListener('change', onPeriodChange);
+      dom.customStartYearInput.addEventListener('input', onPeriodChange);
+      dom.durationMonths.addEventListener('change', onPeriodChange);
+      dom.endMonthSelect.addEventListener('change', onPeriodChange);
+      dom.endYearSelect.addEventListener('change', onPeriodChange);
+      dom.paymentDate.addEventListener('change', () => {
+        syncFormPeriodAndAdvance({ overwriteLabel: false, overwriteAmountFromRate: false });
+      });
+
+      dom.isAdvancePaymentCheckbox.addEventListener('change', () => {
+        if (dom.isAdvancePaymentCheckbox.checked && dom.paymentStatus.value === 'Lunas') {
+          dom.paymentStatus.value = 'Bayar di Muka';
+        } else if (!dom.isAdvancePaymentCheckbox.checked && dom.paymentStatus.value === 'Bayar di Muka') {
+          dom.paymentStatus.value = 'Lunas';
+        }
+        syncFormPeriodAndAdvance({ overwriteLabel: false, overwriteAmountFromRate: false });
+      });
+
+      dom.paymentStatus.addEventListener('change', () => {
+        if (dom.paymentStatus.value === 'Bayar di Muka') {
+          dom.isAdvancePaymentCheckbox.checked = true;
+        }
+        syncFormPeriodAndAdvance({ overwriteLabel: false, overwriteAmountFromRate: false });
+      });
+
+      dom.btnRegenReceipt.addEventListener('click', () => {
+        const range = computePeriodRange();
+        dom.receiptNumber.value = generateNextReceiptNumber(range.startYm);
+        showToast('Nomor kuitansi otomatis diperbarui.', 'info');
+      });
+
+      dom.rentForm.addEventListener('submit', handleFormSubmit);
+      dom.btnCancelEdit.addEventListener('click', resetFormToCreateMode);
+
+      dom.btnScrollForm.addEventListener('click', () => {
+        dom.formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => dom.tenantName.focus(), 350);
+      });
+
+      // Filter & Pencarian
+      dom.searchQuery.addEventListener('input', renderTransactionsTable);
+      if (dom.filterAdvanceType) {
+        dom.filterAdvanceType.addEventListener('change', renderTransactionsTable);
+      }
+      dom.filterMonth.addEventListener('change', renderTransactionsTable);
+      dom.filterYear.addEventListener('change', renderTransactionsTable);
+      dom.btnResetFilter.addEventListener('click', () => {
+        dom.searchQuery.value = '';
+        if (dom.filterAdvanceType) dom.filterAdvanceType.value = 'ALL';
+        dom.filterMonth.value = 'ALL';
+        dom.filterYear.value = 'ALL';
+        renderTransactionsTable();
+      });
+
+      // Modal Kuitansi
+      dom.btnCloseReceiptModal.addEventListener('click', closeReceiptModal);
+      dom.receiptModal.addEventListener('click', (e) => {
+        if (e.target === dom.receiptModal) closeReceiptModal();
+      });
+      dom.btnDownloadPng.addEventListener('click', downloadReceiptAsPng);
+      dom.btnPrintReceipt.addEventListener('click', () => window.print());
+
+      // Modal Pengaturan
+      dom.btnOpenSettings.addEventListener('click', () => {
+        dom.cfgOwnerName.value = appState.settings.ownerName;
+        dom.cfgOwnerAddress.value = appState.settings.ownerAddress;
+        dom.cfgPropertyAddress.value = appState.settings.propertyAddress;
+        dom.settingsModal.classList.remove('hidden');
+      });
+
+      const closeSettings = () => dom.settingsModal.classList.add('hidden');
+      dom.btnCloseSettingsModal.addEventListener('click', closeSettings);
+      dom.btnCancelSettings.addEventListener('click', closeSettings);
+      dom.settingsModal.addEventListener('click', (e) => {
+        if (e.target === dom.settingsModal) closeSettings();
+      });
+
+      dom.settingsForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        appState.settings = {
+          ownerName: dom.cfgOwnerName.value.trim() || DEFAULT_SETTINGS.ownerName,
+          ownerAddress: dom.cfgOwnerAddress.value.trim() || DEFAULT_SETTINGS.ownerAddress,
+          propertyAddress: dom.cfgPropertyAddress.value.trim() || DEFAULT_SETTINGS.propertyAddress,
+        };
+        saveSettingsToStorage();
+        renderAll();
+        closeSettings();
+        showToast('Pengaturan pemilik & properti berhasil disimpan.', 'success');
+      });
+
+      dom.btnRestoreSampleData.addEventListener('click', () => {
+        clearDeletedSampleIds();
+        appState.transactions = [];
+        saveTransactionsToStorage();
+        renderAll();
+        resetFormToCreateMode();
+        closeSettings();
+        showToast('Semua data transaksi telah dinolkan (0 transaksi).', 'info');
+      });
+
+      // Modal Konfirmasi Hapus
+    dom.btnCancelDelete.addEventListener('click', () => {
+      appState.pendingDeleteId = null;
+      dom.deleteConfirmModal.classList.add('hidden');
+    });
+    dom.deleteConfirmModal.addEventListener('click', (e) => {
+      if (e.target === dom.deleteConfirmModal) {
+        appState.pendingDeleteId = null;
+        dom.deleteConfirmModal.classList.add('hidden');
+      }
+    });
+    dom.btnConfirmDelete.addEventListener('click', executeDeleteTransaction);
+
+    // Backup & Impor
+    dom.btnExportJson.addEventListener('click', exportJsonBackup);
+    dom.btnExportCsv.addEventListener('click', exportCsvReport);
+    dom.inputImportJson.addEventListener('change', handleImportJson);
+
+    // Tutup modal dengan tombol ESC
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!dom.deleteConfirmModal.classList.contains('hidden')) {
+          appState.pendingDeleteId = null;
+          dom.deleteConfirmModal.classList.add('hidden');
+        } else if (!dom.receiptModal.classList.contains('hidden')) {
+          closeReceiptModal();
+        } else if (!dom.settingsModal.classList.contains('hidden')) {
+          closeSettings();
+        }
+      }
+    });
+  }
+
+  /**
+   * Fungsi Utilitas Tanggal, Periode, Format Angka, Terbilang & Notifikasi
+   */
+  function getTodayDateString() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function getCurrentYearMonth() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    return `${y}-${m}`;
+  }
+
+  function populateYearDropdowns(extraYears = []) {
+    const currentYear = new Date().getFullYear();
+    const years = new Set();
+    for (let y = currentYear - 1; y <= currentYear + 6; y++) {
+      years.add(String(y));
+    }
+    if (Array.isArray(extraYears)) {
+      extraYears.forEach((y) => {
+        if (y && /^\d{4}$/.test(String(y))) {
+          years.add(String(y));
+        }
+      });
+    }
+    const sorted = Array.from(years).sort((a, b) => Number(a) - Number(b));
+    const optionsHtml = sorted.map((y) => `<option value="${y}">${y}</option>`).join('');
+
+    const prevStart = dom.startYearSelect.value;
+    const prevEnd = dom.endYearSelect.value;
+    dom.startYearSelect.innerHTML = optionsHtml;
+    dom.endYearSelect.innerHTML = optionsHtml;
+
+    if (prevStart && sorted.includes(prevStart)) {
+      dom.startYearSelect.value = prevStart;
+    } else {
+      dom.startYearSelect.value = String(currentYear);
+    }
+
+    if (prevEnd && sorted.includes(prevEnd)) {
+      dom.endYearSelect.value = prevEnd;
+    } else {
+      dom.endYearSelect.value = String(currentYear);
+    }
+  }
+
+  function getSelectedStartYear() {
+    const customVal = (dom.customStartYearInput.value || '').trim();
+    if (/^\d{4}$/.test(customVal)) {
+      return customVal;
+    }
+    return dom.startYearSelect.value || String(new Date().getFullYear());
+  }
+
+  function addMonthsToYearMonth(ym, offsetMonths) {
+    const [yStr, mStr] = (ym || getCurrentYearMonth()).split('-');
+    const year = Number(yStr) || new Date().getFullYear();
+    const monthZeroIdx = (Number(mStr) || 1) - 1;
+    const totalMonths = year * 12 + monthZeroIdx + offsetMonths;
+    const newYear = Math.floor(totalMonths / 12);
+    const newMonthIdx = ((totalMonths % 12) + 12) % 12;
+    return `${newYear}-${String(newMonthIdx + 1).padStart(2, '0')}`;
+  }
+
+  function diffMonthsInclusive(startYm, endYm) {
+    const [sy, sm] = startYm.split('-').map(Number);
+    const [ey, em] = endYm.split('-').map(Number);
+    if (!sy || !sm || !ey || !em) return 1;
+    const diff = (ey * 12 + (em - 1)) - (sy * 12 + (sm - 1)) + 1;
+    return Math.max(1, diff);
+  }
+
+  function computePeriodRange() {
+    const startYear = getSelectedStartYear();
+    const startMonth = dom.startMonthSelect.value || '01';
+    const startYm = `${startYear}-${startMonth}`;
+    const durVal = dom.durationMonths.value;
+
+    if (durVal === 'custom') {
+      dom.customEndPeriodWrapper.classList.remove('hidden');
+      const endYear = dom.endYearSelect.value || startYear;
+      const endMonth = dom.endMonthSelect.value || startMonth;
+      let endYm = `${endYear}-${endMonth}`;
+      if (endYm < startYm) {
+        endYm = startYm;
+      }
+      const monthsCount = diffMonthsInclusive(startYm, endYm);
+      const autoLabel =
+        startYm === endYm
+          ? formatMonthYearId(startYm)
+          : `${formatMonthYearId(startYm)} – ${formatMonthYearId(endYm)} (${monthsCount} Bulan)`;
+
+      return {
+        startYm,
+        endYm,
+        durationMonths: monthsCount,
+        autoLabel,
+      };
+    }
+
+    dom.customEndPeriodWrapper.classList.add('hidden');
+    const monthsCount = Math.max(1, Number(durVal) || 1);
+    const endYm = addMonthsToYearMonth(startYm, monthsCount - 1);
+    const autoLabel =
+      monthsCount === 1
+        ? formatMonthYearId(startYm)
+        : `${formatMonthYearId(startYm)} – ${formatMonthYearId(endYm)} (${monthsCount} Bulan)`;
+
+    return {
+      startYm,
+      endYm,
+      durationMonths: monthsCount,
+      autoLabel,
+    };
+  }
+
+  function isAdvanceByPeriodAndPayDate(startYm, paymentDateStr) {
+    if (!startYm) return false;
+    const payYm = (paymentDateStr || getTodayDateString()).slice(0, 7);
+    return startYm > payYm;
+  }
+
+  function isTransactionAdvance(trx) {
+    if (!trx) return false;
+    if (trx.isAdvancePayment === true || trx.status === 'Bayar di Muka') return true;
+    if (trx.rentMonth && trx.paymentDate && trx.rentMonth.slice(0, 7) > trx.paymentDate.slice(0, 7)) {
+      return true;
+    }
+    return false;
+  }
+
+  function syncFormPeriodAndAdvance({ overwriteLabel = true, overwriteAmountFromRate = false } = {}) {
+    const range = computePeriodRange();
+
+    if (overwriteLabel) {
+      dom.rentPeriodLabel.value = range.autoLabel;
+    }
+
+    const rate = parseCurrencyToNumber(dom.monthlyRateDisplay.value);
+    if (overwriteAmountFromRate && rate > 0) {
+      const total = rate * range.durationMonths;
+      dom.rentAmountDisplay.value = formatNumberInput(total);
+      updateTerbilangPreview();
+    }
+
+    const autoAdvance = isAdvanceByPeriodAndPayDate(range.startYm, dom.paymentDate.value);
+    if (autoAdvance && !dom.editTransactionId.value) {
+      dom.isAdvancePaymentCheckbox.checked = true;
+      if (dom.paymentStatus.value === 'Lunas') {
+        dom.paymentStatus.value = 'Bayar di Muka';
+      }
+    }
+
+    const isAdv = dom.isAdvancePaymentCheckbox.checked || dom.paymentStatus.value === 'Bayar di Muka';
+    if (isAdv) {
+      dom.advanceIndicatorBadge.className =
+        'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white shadow-2xs';
+      dom.advanceIndicatorBadge.innerHTML = `<i data-lucide="calendar-clock" class="w-3 h-3"></i><span>Bayar di Muka</span>`;
+    } else {
+      dom.advanceIndicatorBadge.className =
+        'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200';
+      dom.advanceIndicatorBadge.innerHTML = `<i data-lucide="calendar" class="w-3 h-3"></i><span>Periode Reguler</span>`;
+    }
+    lucide.createIcons();
+  }
+
+  function generateNextReceiptNumber(ymStr) {
+    const cleanYm = (ymStr || getCurrentYearMonth()).replace('-', '');
+    const prefix = `KWT-${cleanYm}-`;
+    let maxSeq = 0;
+
+    appState.transactions.forEach((t) => {
+      if (t.receiptNumber && t.receiptNumber.startsWith(prefix)) {
+        const tail = t.receiptNumber.slice(prefix.length);
+        const num = parseInt(tail, 10);
+        if (!Number.isNaN(num) && num > maxSeq) {
+          maxSeq = num;
+        }
+      }
+    });
+
+    return `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
+  }
+
+  function parseCurrencyToNumber(val) {
+    if (typeof val === 'number') return Number.isFinite(val) ? Math.round(val) : 0;
+    const digits = String(val || '').replace(/[^\d]/g, '');
+    return digits ? parseInt(digits, 10) : 0;
+  }
+
+  function formatNumberInput(num) {
+    const n = Math.max(0, Math.round(Number(num) || 0));
+    if (!n) return '';
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function formatRupiah(num) {
+    const n = Math.round(Number(num) || 0);
+    return 'Rp ' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function terbilangIndonesia(num) {
+    const n = Math.floor(Math.abs(Number(num) || 0));
+    if (n === 0) return 'Nol rupiah';
+
+    const satuan = [
+      '',
+      'satu',
+      'dua',
+      'tiga',
+      'empat',
+      'lima',
+      'enam',
+      'tujuh',
+      'delapan',
+      'sembilan',
+      'sepuluh',
+      'sebelas',
+    ];
+
+    function spell(x) {
+      x = Math.floor(x);
+      if (x < 12) return satuan[x];
+      if (x < 20) return `${spell(x - 10)} belas`;
+      if (x < 100) {
+        const div = Math.floor(x / 10);
+        const rem = x % 10;
+        return `${spell(div)} puluh${rem ? ' ' + spell(rem) : ''}`;
+      }
+      if (x < 200) {
+        const rem = x - 100;
+        return `seratus${rem ? ' ' + spell(rem) : ''}`;
+      }
+      if (x < 1000) {
+        const div = Math.floor(x / 100);
+        const rem = x % 100;
+        return `${spell(div)} ratus${rem ? ' ' + spell(rem) : ''}`;
+      }
+      if (x < 2000) {
+        const rem = x - 1000;
+        return `seribu${rem ? ' ' + spell(rem) : ''}`;
+      }
+      if (x < 1000000) {
+        const div = Math.floor(x / 1000);
+        const rem = x % 1000;
+        return `${spell(div)} ribu${rem ? ' ' + spell(rem) : ''}`;
+      }
+      if (x < 1000000000) {
+        const div = Math.floor(x / 1000000);
+        const rem = x % 1000000;
+        return `${spell(div)} juta${rem ? ' ' + spell(rem) : ''}`;
+      }
+      if (x < 1000000000000) {
+        const div = Math.floor(x / 1000000000);
+        const rem = x % 1000000000;
+        return `${spell(div)} miliar${rem ? ' ' + spell(rem) : ''}`;
+      }
+      const div = Math.floor(x / 1000000000000);
+      const rem = x % 1000000000000;
+      return `${spell(div)} triliun${rem ? ' ' + spell(rem) : ''}`;
+    }
+
+    const rawText = spell(n).trim();
+    return rawText.charAt(0).toUpperCase() + rawText.slice(1) + ' rupiah';
+  }
+
+  function formatDateId(dateStr) {
+    if (!dateStr) return '-';
+    const parts = String(dateStr).split('-');
+    if (parts.length !== 3) return dateStr;
+    const year = Number(parts[0]);
+    const monthIdx = Number(parts[1]) - 1;
+    const day = Number(parts[2]);
+    if (!year || monthIdx < 0 || monthIdx > 11 || !day) return dateStr;
+    return `${day} ${MONTH_NAMES_ID[monthIdx]} ${year}`;
+  }
+
+  function formatMonthYearId(ymStr) {
+    if (!ymStr) return '-';
+    const parts = String(ymStr).split('-');
+    const year = parts[0];
+    const monthIdx = Number(parts[1]) - 1;
+    if (!year || monthIdx < 0 || monthIdx > 11) return ymStr;
+    return `${MONTH_NAMES_ID[monthIdx]} ${year}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showToast(message, type = 'info') {
+    if (!dom.toastContainer) return;
+    const colorMap = {
+      success: 'bg-emerald-700 text-white border-emerald-600',
+      error: 'bg-rose-700 text-white border-rose-600',
+      info: 'bg-slate-900 text-white border-slate-700',
+    };
+    const toast = document.createElement('div');
+    toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-200 ${colorMap[type] || colorMap.info}`;
+    toast.textContent = message;
+    dom.toastContainer.appendChild(toast);
+
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(6px)';
+      setTimeout(() => toast.remove(), 220);
+    }, 3200);
+  }
+
+  /**
+   * Inisialisasi aplikasi
+   */
+  document.addEventListener('DOMContentLoaded', () => {
+    loadFromStorage();
+    bindEvents();
+    resetFormToCreateMode();
+    renderAll();
+  });
+</script>
+</body>
+</html>
